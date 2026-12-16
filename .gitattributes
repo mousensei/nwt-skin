@@ -1,0 +1,4 @@
+* -text
+/work/skin-share/assets/** binary
+/work/skin-share/assets/resources.tsv -text diff
+*.ico binary
