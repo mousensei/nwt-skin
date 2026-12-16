@@ -6,6 +6,38 @@ namespace NwtStyle {
 class Checks {
  static void Must(bool b){if(!b)throw new Exception("check failed");}
  static void Fails(Action f){bool failed=false;try{f();}catch(Exception e){failed=true;Console.WriteLine("expected: "+e.Message);}Must(failed);}
+ static void CheckReadability(string root, bool dark){
+    string layout=Path.Combine(root,@"res\ShiYeLine\layout");
+    foreach(string item in new[]{"RecvMsgItem","RecvQGroupMsgItem","SendMsgItem"}){
+        string text=File.ReadAllText(Path.Combine(layout,item+".xml"));
+        bool sent=item.StartsWith("Send");
+        Must(text.Contains(sent?"NwtSendText.png":"NwtRecvText.png")&&text.Contains(dark&&!sent?"ID_COLOR_NWT_RECEIVED":"ID_COLOR_NWT_CHAT_INK"));
+        string card=File.ReadAllText(Path.Combine(layout,item.Replace("Msg","File")+".xml"));
+        Must(card.Contains(sent?"EditSendMsg.png":"EditRecvMsg.png"));
+    }
+    if(dark){
+        string colors=File.ReadAllText(Path.Combine(root,@"res\ShiYeLine\value\color.xml"));
+        Must(colors.Contains("ID_COLOR_NWT_RECEIVED" + "\">255,222,222,225<"));
+        Must(colors.Contains("ID_COLOR_NWT_CHAT_INK" + "\">255,8,39,24<"));
+        Must(!File.ReadAllText(Path.Combine(layout,"QGroupHeadButton.xml")).Contains("HeadFrame="));
+        using(var avatar=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\GroupAvatar76.png"))){
+            for(int y=0;y<avatar.Height;y++)for(int x=0;x<avatar.Width;x++){
+                var p=avatar.GetPixel(x,y);
+                Must(p.G<=Math.Max(p.R,p.B)+2);
+            }
+        }
+        string[] images={"NwtRecvText","NwtSendText","ChatRightBkg","ChatFullBkg"};
+        int[] rgb={0x3a3c40,0x35d28d,0x2b2c2f,0x2b2c2f};
+        for(int k=0;k<images.Length;k++){
+            using(var bitmap=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image",images[k]+".png")))
+                Must((bitmap.GetPixel(bitmap.Width/2,bitmap.Height/2).ToArgb()&0xffffff)==rgb[k]);
+        }
+    }
+    string popup=File.ReadAllText(Path.Combine(layout,"ShareDownloadDialog.xml"));
+    Must(popup.Contains("CLOSE,Close2.png")&&popup.Contains("BatchSendBkg.png"));
+    Must(popup.Contains("ShareDownloadListView Id=\"101\"")&&popup.Contains("SkinHyperlink Id=\"100\""));
+    Must(File.ReadAllText(Path.Combine(layout,"ShareDownloadItem.xml")).Contains("ID_COLOR_NWT_DOWNLOAD_STATUS"));
+ }
  [STAThread]static void Main(string[] args){
     string root=Path.GetFullPath(args[0]);
     Must(File.Exists(Path.Combine(root,"fixture.test")));
@@ -54,6 +86,7 @@ class Checks {
     foreach(int m in new[]{2,2,1,0,1,2,0}){
         
         s.Apply(m,i=>{});
+        if(m!=0)CheckReadability(root,m==2);
         Must(s.Current()==m);Must(File.ReadAllBytes(logo).SequenceEqual(origLogo));Must(bytes.SequenceEqual(File.ReadAllBytes(backup)));
         Must(File.ReadAllText(sentinel)=="keep");Console.WriteLine(Skin.Titles[m]+" OK");
     }
@@ -62,12 +95,13 @@ class Checks {
         string previous=Path.GetFullPath(args[1]);
         Must(File.Exists(Path.Combine(previous,"fixture.test")));
         var old=new Skin(previous);
-        Must(old.Current()==3);
+        Must(old.Current()==(args.Length>2?int.Parse(args[2]):3));
         old.Apply(2,i=>{});
         Must(old.Current()==2);
+        CheckReadability(previous,true);
         old.Apply(0,i=>{});
         Must(old.Current()==0);
-        Console.WriteLine("1.6.3 upgrade and restore OK");
+        Console.WriteLine("Previous release upgrade and restore OK");
     }
     Console.WriteLine("PASS");
  }

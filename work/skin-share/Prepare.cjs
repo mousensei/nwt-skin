@@ -6,9 +6,9 @@ const {original}=JSON.parse(fs.readFileSync(baseline,'utf8').replace(/^\uFEFF/,'
 const roots=[stock,light,dark]
 const legacy=new Map(fs.readFileSync(path.join(__dirname,'legacy.tsv'),'utf8').trim().split(/\r?\n/).map(s=>{const [f,...h]=s.split('\t');return [f,h]}))
 const paths=new Set(Object.keys(original))
-const extra='ChatFullBkg ChatRightBkg GroupAvatar26 GroupAvatar34 GroupAvatar46 GroupAvatar76 MainRightBkg MenuDialogBkg NwtAddStates NwtContentSurface NwtMainSurface NwtToolButton OptionRightBkg'
+const extra='ChatFullBkg ChatRightBkg GroupAvatar26 GroupAvatar34 GroupAvatar46 GroupAvatar76 MainRightBkg MenuDialogBkg NwtAddStates NwtContentSurface NwtMainSurface NwtToolButton OptionRightBkg NwtRecvText NwtSendText'
 for(const f of extra.split(' '))paths.add('res\\ShiYeLine\\image\\'+f+'.png')
-assert.equal(paths.size,529)
+assert.equal(paths.size,531)
 const rows=[],blobs=new Map()
 // Preserve exact UTF-8 bytes, BOM and line endings. Reuse original lines by index.
 function diff(a,b){
@@ -21,7 +21,7 @@ function diff(a,b){
 for(const file of [...paths].sort()){
  assert(/^(?:res|skin)\\ShiYeLine\\(?:[\w.-]+\\)*[\w.-]+\.(xml|png|gif|jpg)$/.test(file))
  const data=roots.map(r=>fs.existsSync(path.join(r,file))?fs.readFileSync(path.join(r,file)):null)
- if(legacy.has(file))data[1]=data[2]=data[0]
+ if(legacy.has(file) && legacy.get(file)[0]!=='upgrade')data[1]=data[2]=data[0]
  const digests=data.map(x=>x?hash(x):'-')
  assert.equal(digests[0],original[file]||'-',file)
  const row=[file,...digests]
@@ -37,7 +37,7 @@ for(const file of [...paths].sort()){
   }
   const key=hash(content);blobs.set(key,content);row.push(key)
  }
- if(legacy.has(file))row.push(...legacy.get(file))
+ if(legacy.has(file))row.push(...legacy.get(file).filter(h=>h!=='upgrade'))
  rows.push(row.join('\t'))
 }
 fs.mkdirSync(out,{recursive:true})

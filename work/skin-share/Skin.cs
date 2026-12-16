@@ -49,7 +49,7 @@ internal sealed class Skin {
         using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("themes"))
         using(var z=new ZipArchive(s,ZipArchiveMode.Read)){
             rows=Utf8.GetString(Unpack(z.GetEntry("resources.tsv"))).Split('\n').Select(l=>l.Split('\t')).ToArray();
-            if(rows.Length!=529)throw new InvalidDataException("皮肤清单不完整。");
+            if(rows.Length!=531)throw new InvalidDataException("皮肤清单不完整。");
             foreach(var e in z.Entries) if(e.Name!="resources.tsv"){
                 var data=Unpack(e);
                 if(Digest(data)!=e.Name)throw new InvalidDataException("皮肤校验失败，请重新获取工具。");
@@ -104,6 +104,42 @@ internal sealed class Skin {
             File.Move(tmp,backup);
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
     }
+    // Version 1.0.0 did not replace these four stock layouts. Preserve them
+    // before applying this release. Never accept an unverified local copy.
+    void ExtendLayoutBackup(string backup){
+        var layouts=new[]{"RecvMsgItem.xml","SendMsgItem.xml","RecvQGroupMsgItem.xml","ShareDownloadDialog.xml"};
+        var entries=new Dictionary<string,byte[]>();
+        using(var file=File.OpenRead(backup))
+        using(var z=new ZipArchive(file,ZipArchiveMode.Read)){
+            foreach(var name in layouts){
+                string rel=@"res\ShiYeLine\layout\"+name, key=rel.Replace('\\','/');
+                if(z.GetEntry(key)!=null)continue;
+                var data=Read(Safe(rel));
+                Verify(rel,data,rows.Single(r=>r[0]==rel)[1]);
+                entries.Add(key,data);
+            }
+        }
+        if(entries.Count==0)return;
+        string tmp=backup+"."+Guid.NewGuid().ToString("N")+".tmp";
+        try{
+            File.Copy(backup,tmp);
+            using(var file=File.Open(tmp,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+            using(var z=new ZipArchive(file,ZipArchiveMode.Update)){
+                foreach(var pair in entries)
+                    using(var s=z.CreateEntry(pair.Key).Open())s.Write(pair.Value,0,pair.Value.Length);
+            }
+            using(var file=File.OpenRead(tmp))
+            using(var z=new ZipArchive(file,ZipArchiveMode.Read)){
+                foreach(var r in rows){
+                    if(r[1]=="-"||(r[1]==r[2]&&r[1]==r[3]))continue;
+                    Verify(r[0],Unpack(z.GetEntry(r[0].Replace('\\','/'))),r[1]);
+                }
+            }
+            Closed();
+            File.Replace(tmp,backup,backup+"."+Guid.NewGuid().ToString("N")+".bak");
+        }finally{if(File.Exists(tmp))File.Delete(tmp);}
+    }
+
     byte[] Render(string[] row,int mode,byte[] stock){
         if(mode==0||row[3+mode]=="-")return stock;
         var payload=parts[row[3+mode]];
@@ -148,6 +184,7 @@ internal sealed class Skin {
                     if(state!=0)throw new IOException("找不到原版备份，请先用原来的工具恢复原版。");
                     SaveOriginal(backup);
                 }
+                ExtendLayoutBackup(backup);
                 var changes=new List<Change>();
                 using(var stream=File.OpenRead(backup))
                 using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){

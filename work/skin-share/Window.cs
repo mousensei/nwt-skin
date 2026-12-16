@@ -10,8 +10,8 @@ using Microsoft.Win32;
 
 [assembly:System.Reflection.AssemblyTitle("内网通换肤")]
 [assembly:System.Reflection.AssemblyDescription("内网通 3.4.3045 本地界面切换工具")]
-[assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.0.3.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.3")]
 
 namespace NwtStyle {
 internal static class Discover {
@@ -92,16 +92,17 @@ internal sealed class Choice : Button {
             }
         }else{
             box(dark?"2b2c2f":"ececef",12,12,140,78,7);
-            box(dark?"393a3e":"fafafb",17,17,47,68,4);
-            box(dark?"535559":"e4e4e6",21,21,39,7,3);
+            box(dark?"3b3b3d":"fafafb",17,17,47,68,4);
+            box(dark?"454547":"e4e4e6",21,21,39,7,3);
             for(int i=0;i<3;i++){
                 int y=34+i*17;
                 box(i==0?"0eb779":dark?"818388":"bdbec0",21,y,11,11,3);
                 box(dark?"9e9fa3":"a4a6aa",36,y+3,21,4,2);
             }
-            box(dark?"414347":"ffffff",71,23,47,12,4);
-            box(dark?"087248":"97ed71",98,41,46,12,4);
-            box(dark?"393a3e":"ffffff",71,64,73,19,4);
+            box(dark?"3a3c40":"ffffff",71,23,47,12,4);
+            box(dark?"35d28d":"97ed71",98,41,46,12,4);
+            box(dark?"43454a":"ffffff",71,64,73,19,4);
+            if(dark)box("2b2c2f",72,65,71,17,3);
             box("09ad70",124,73,16,6,2);
         }
         box(Chosen?"039768":"c9cdd1",18,105,17,17,8);
