@@ -22,6 +22,12 @@ for(const file of [...paths].sort()){
  assert(/^(?:res|skin)\\ShiYeLine\\(?:[\w.-]+\\)*[\w.-]+\.(xml|png|gif|jpg)$/.test(file))
  const data=roots.map(r=>fs.existsSync(path.join(r,file))?fs.readFileSync(path.join(r,file)):null)
  if(legacy.has(file) && legacy.get(file)[0]!=='upgrade')data[1]=data[2]=data[0]
+ // The shared config must retain the original menu metrics and its UTF-8 BOM.
+ if(file==='res\\ShiYeLine\\value\\config.xml'){
+   const xml=data[0].toString('utf8')
+   assert.equal((xml.match(/<DialogRadius>0<\/DialogRadius>/g)||[]).length,1)
+   data[1]=data[2]=Buffer.from(xml.replace('<DialogRadius>0</DialogRadius>','<DialogRadius>8</DialogRadius>'),'utf8')
+ }
  const digests=data.map(x=>x?hash(x):'-')
  assert.equal(digests[0],original[file]||'-',file)
  const row=[file,...digests]

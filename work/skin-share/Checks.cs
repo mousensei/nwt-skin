@@ -7,6 +7,9 @@ class Checks {
  static void Must(bool b){if(!b)throw new Exception("check failed");}
  static void Fails(Action f){bool failed=false;try{f();}catch(Exception e){failed=true;Console.WriteLine("expected: "+e.Message);}Must(failed);}
  static void CheckReadability(string root, bool dark){
+    var config=File.ReadAllText(Path.Combine(root,@"res\ShiYeLine\value\config.xml"));
+    Must(config.Contains("<DialogRadius>8</DialogRadius>"));
+    Must(config.Contains("<MenuMinWidth>150</MenuMinWidth>") && config.Contains("<MenuItemHeight>24</MenuItemHeight>"));
     string layout=Path.Combine(root,@"res\ShiYeLine\layout");
     foreach(string item in new[]{"RecvMsgItem","RecvQGroupMsgItem","SendMsgItem"}){
         string text=File.ReadAllText(Path.Combine(layout,item+".xml"));
@@ -31,6 +34,16 @@ class Checks {
         for(int k=0;k<images.Length;k++){
             using(var bitmap=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image",images[k]+".png")))
                 Must((bitmap.GetPixel(bitmap.Width/2,bitmap.Height/2).ToArgb()&0xffffff)==rgb[k]);
+        }
+    }
+    // Keep the selected tab's upper and lower stretch regions visually symmetric.
+    using(var tabs=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\TabButton.png"))){
+        Must(tabs.Width==72&&tabs.Height==26);
+        for(int x=54;x<66;x++)for(int y=0;y<6;y++){
+            var top=tabs.GetPixel(x,y);
+            var bottom=tabs.GetPixel(x,25-y);
+            Must(Math.Abs(top.A-bottom.A)<=5);
+            if(top.A>128)Must(Math.Abs(top.G-bottom.G)<=5&&Math.Abs(top.R-bottom.R)<=5);
         }
     }
     string popup=File.ReadAllText(Path.Combine(layout,"ShareDownloadDialog.xml"));
@@ -67,6 +80,8 @@ class Checks {
     Shortcuts.Sync(root,true,home,desk,prog);
     Must(!File.Exists(p)&&!File.Exists(Path.Combine(desk,"内网通（新版）.lnk"))&&File.Exists(d));
     Console.WriteLine("Shortcut install, conflict, repeat and restore OK");
+    string configPath=Path.Combine(root,@"res\ShiYeLine\value\config.xml");
+    var originalConfig=File.ReadAllBytes(configPath);
     var s=new Skin(root);
     Must(s.Current()==0);
     string sentinel=Path.Combine(root,"test-data.txt");File.WriteAllText(sentinel,"keep");
@@ -87,13 +102,29 @@ class Checks {
         
         s.Apply(m,i=>{});
         if(m!=0)CheckReadability(root,m==2);
+        else Must(originalConfig.SequenceEqual(File.ReadAllBytes(configPath)));
         Must(s.Current()==m);Must(File.ReadAllBytes(logo).SequenceEqual(origLogo));Must(bytes.SequenceEqual(File.ReadAllBytes(backup)));
         Must(File.ReadAllText(sentinel)=="keep");Console.WriteLine(Skin.Titles[m]+" OK");
     }
     Must(File.ReadAllBytes(edited).SequenceEqual(data));
+    // Recreate v1.0.4: a themed install with the stock config and no config backup.
+    s.Apply(1,i=>{});
+    File.WriteAllBytes(configPath,originalConfig);
+    using(var file=File.Open(backup,FileMode.Open,FileAccess.ReadWrite,FileShare.None))
+    using(var z=new System.IO.Compression.ZipArchive(file,System.IO.Compression.ZipArchiveMode.Update))
+        z.GetEntry("res/ShiYeLine/value/config.xml").Delete();
+    byte[] oldBackup=File.ReadAllBytes(backup);
+    Must(s.Current()==3);
+    s.Apply(2,i=>{});
+    CheckReadability(root,true);
+    Must(Directory.GetFiles(root,"NwtUI-original-3045.zip.*.bak").Any(f=>File.ReadAllBytes(f).SequenceEqual(oldBackup)));
+    s.Apply(0,i=>{});
+    Must(s.Current()==0 && originalConfig.SequenceEqual(File.ReadAllBytes(configPath)));
+    Console.WriteLine("Legacy config backup extension and restore OK");
     if(args.Length>1){
         string previous=Path.GetFullPath(args[1]);
         Must(File.Exists(Path.Combine(previous,"fixture.test")));
+        Must(new FileInfo(Path.Combine(previous,"ShiYeLine.exe")).Length==0);
         var old=new Skin(previous);
         Must(old.Current()==(args.Length>2?int.Parse(args[2]):3));
         old.Apply(2,i=>{});
@@ -101,6 +132,7 @@ class Checks {
         CheckReadability(previous,true);
         old.Apply(0,i=>{});
         Must(old.Current()==0);
+        Must(originalConfig.SequenceEqual(File.ReadAllBytes(Path.Combine(previous,@"res\ShiYeLine\value\config.xml"))));
         Console.WriteLine("Previous release upgrade and restore OK");
     }
     Console.WriteLine("PASS");

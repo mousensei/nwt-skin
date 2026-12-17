@@ -104,15 +104,16 @@ internal sealed class Skin {
             File.Move(tmp,backup);
         }finally{if(File.Exists(tmp))File.Delete(tmp);}
     }
-    // Version 1.0.0 did not replace these four stock layouts. Preserve them
-    // before applying this release. Never accept an unverified local copy.
-    void ExtendLayoutBackup(string backup){
-        var layouts=new[]{"RecvMsgItem.xml","SendMsgItem.xml","RecvQGroupMsgItem.xml","ShareDownloadDialog.xml"};
+    // v1.0.0 left four layouts intact. v1.0.0 through v1.0.4 also left
+    // config.xml intact. Only add missing entries from verified stock files.
+    void ExtendOriginalBackup(string backup){
+        var additions=new[]{@"layout\RecvMsgItem.xml",@"layout\SendMsgItem.xml",
+            @"layout\RecvQGroupMsgItem.xml",@"layout\ShareDownloadDialog.xml",@"value\config.xml"};
         var entries=new Dictionary<string,byte[]>();
         using(var file=File.OpenRead(backup))
         using(var z=new ZipArchive(file,ZipArchiveMode.Read)){
-            foreach(var name in layouts){
-                string rel=@"res\ShiYeLine\layout\"+name, key=rel.Replace('\\','/');
+            foreach(var name in additions){
+                string rel=@"res\ShiYeLine\"+name, key=rel.Replace('\\','/');
                 if(z.GetEntry(key)!=null)continue;
                 var data=Read(Safe(rel));
                 Verify(rel,data,rows.Single(r=>r[0]==rel)[1]);
@@ -184,7 +185,7 @@ internal sealed class Skin {
                     if(state!=0)throw new IOException("找不到原版备份，请先用原来的工具恢复原版。");
                     SaveOriginal(backup);
                 }
-                ExtendLayoutBackup(backup);
+                ExtendOriginalBackup(backup);
                 var changes=new List<Change>();
                 using(var stream=File.OpenRead(backup))
                 using(var zip=new ZipArchive(stream,ZipArchiveMode.Read)){
