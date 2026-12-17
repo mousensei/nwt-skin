@@ -17,14 +17,17 @@ internal sealed class Skin {
     readonly string[][] rows;
     readonly Dictionary<string,byte[]> parts = new Dictionary<string,byte[]>();
     public static readonly string[] Titles={"原版","浅色","深色","混合状态"};
-    void Closed(){
+    internal bool ClientRunning(){
         bool blocked=false;
         foreach(var p in Process.GetProcessesByName("ShiYeLine"))using(p){
             try{
                 if(string.Equals(Path.GetDirectoryName(p.MainModule.FileName).TrimEnd('\\'),root.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase))blocked=true;
             }catch{blocked=true;}
         }
-        if(blocked) throw new InvalidOperationException("请先保存草稿，等待文件传完，从托盘退出内网通后重试。");
+        return blocked;
+    }
+    void Closed(){
+        if(ClientRunning()) throw new InvalidOperationException("请先保存草稿，等待文件传完，从托盘退出内网通后重试。");
     }
     public static string Locate(string path){
         if(string.IsNullOrWhiteSpace(path))return null;

@@ -10,8 +10,8 @@ using Microsoft.Win32;
 
 [assembly:System.Reflection.AssemblyTitle("内网通换肤")]
 [assembly:System.Reflection.AssemblyDescription("内网通 3.4.3045 本地界面切换工具")]
-[assembly:System.Reflection.AssemblyVersion("1.0.5.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("1.0.5")]
+[assembly:System.Reflection.AssemblyVersion("1.0.7.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.7")]
 
 namespace NwtStyle {
 internal static class Discover {
@@ -113,15 +113,27 @@ internal sealed class Choice : Button {
     }
 }
 
+internal sealed class ApplyButton : Button {
+    protected override void OnPaint(PaintEventArgs e){
+        if(Enabled){base.OnPaint(e);return;}
+        e.Graphics.Clear(Color.FromArgb(225,245,236));
+        TextRenderer.DrawText(e.Graphics,Text,Font,ClientRectangle,Color.FromArgb(0,105,69),
+            TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine);
+    }
+}
+
 internal sealed class Window : Form {
     readonly TextBox path=new TextBox();
     readonly Choice[] options={new Choice(2),new Choice(1),new Choice(0)};
-    readonly Button browse=new Button(),apply=new Button();
+    readonly Button browse=new Button(),apply=new ApplyButton();
+    readonly LinkLabel cancelWait=new LinkLabel{Text="取消等待",Visible=false,TextAlign=ContentAlignment.MiddleLeft};
+    System.Threading.CancellationTokenSource waiting;
+    bool closeAfterWait;
     readonly Label status=new Label();
     readonly ProgressBar progress=new ProgressBar();
     readonly CheckBox links=new CheckBox{Checked=true,Text="在桌面和开始菜单创建快捷方式",AutoSize=false};
     readonly Label restoring=new Label{Text="同时移除本工具创建且未改动的快捷方式",AutoSize=false,TextAlign=ContentAlignment.MiddleLeft};
-    int selected=2;
+    int selected=-1;
     bool busy;
     Font Face(int px,bool bold=false){return new Font("Microsoft YaHei UI",px,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel);}
     void Place(Control c,int x,int y,int w,int h){
@@ -163,12 +175,22 @@ internal sealed class Window : Form {
         Place(restoring,30,329,516,25);
         LabelAt("快捷方式使用内网通原版图标，直接启动原版程序。",32,354,516,23,12);
         status.ForeColor=Color.FromArgb(84,91,98);status.Font=Face(13);
-        status.TextAlign=ContentAlignment.MiddleLeft;Place(status,30,400,354,74);
+        status.TextAlign=ContentAlignment.MiddleLeft;status.AutoEllipsis=true;Place(status,30,400,354,74);
+        cancelWait.LinkColor=Color.FromArgb(0,105,69);
+        Place(cancelWait,30,449,100,25);
+        cancelWait.LinkClicked+=delegate{if(waiting!=null)waiting.Cancel();};
         Place(progress,32,387,516,5);progress.Visible=false;
         StyleButton(apply,"",true);Place(apply,399,418,149,42);
+        apply.FlatAppearance.MouseDownBackColor=Color.FromArgb(0,94,62);
+        apply.FlatAppearance.MouseOverBackColor=Color.FromArgb(0,117,77);
         apply.Click+=async delegate{await Install();};
         path.TextChanged+=delegate{Hint();};
-        FormClosing+=(s,e)=>{if(busy)e.Cancel=true;};
+        links.CheckedChanged+=delegate{Hint();};
+        FormClosing+=(s,e)=>{
+            if(!busy)return;
+            e.Cancel=true;
+            if(waiting!=null){closeAfterWait=true;waiting.Cancel();}
+        };
         Pick(2);
         using(var g=CreateGraphics()){
             var scale=g.DpiX/96f;
@@ -176,46 +198,121 @@ internal sealed class Window : Form {
         }
         Shown+=delegate{path.Text=Discover.Find()??"";Hint();apply.Focus();};
     }
+    string ActionTitle(){return selected==0?"恢复原版":"应用"+Skin.Titles[selected]+"模式";}
     void Hint(){
+        if(busy)return;
+        apply.Enabled=true;
+        apply.Text=ActionTitle();
+        progress.Visible=false;
+        status.ForeColor=Color.FromArgb(84,91,98);
         status.Text=string.IsNullOrWhiteSpace(path.Text)?"请选择原版内网通的安装目录。":
-            "请先从托盘退出内网通。首次换肤自动备份原版界面，聊天记录和个人设置保持不变。";
+            "首次换肤会自动备份原版界面。若内网通仍在运行，点击后会等待你从托盘退出。";
     }
     void Pick(int mode){
+        if(busy||selected==mode)return;
         selected=mode;
         links.Visible=mode!=0;
         restoring.Visible=mode==0;
         foreach(var c in options){c.Chosen=mode==c.Mode;c.Invalidate();}
-        apply.Text=mode==0?"恢复原版":"应用"+Skin.Titles[mode]+"模式";
         Hint();
     }
-    async Task Install(){
-        if(busy)return;
-        busy=true;
-        links.Enabled=path.Enabled=browse.Enabled=apply.Enabled=false;
-        foreach(var c in options)c.Enabled=false;
-        progress.Value=0;progress.Visible=true;status.Text="正在核对资源，请保持内网通关闭…";
-        string dir=path.Text;
-        try{
-            var updates=new Progress<int>(n=>{if(busy){progress.Value=n;status.Text="正在更新界面  "+n+"%";}});
-            await Task.Run(()=>new Skin(dir).Apply(selected,((IProgress<int>)updates).Report));
-            status.Text=Skin.Titles[selected]+"界面已就绪。可以重新打开内网通。";
-            if(selected==0||links.Checked){
-                try{
-                    Shortcuts.Sync(dir,selected==0);
-                    if(selected!=0)status.Text=Skin.Titles[selected]+"界面已就绪。请从快捷方式打开内网通。";
-                }catch(Exception ex){
-                    status.Text="界面已切换。部分快捷方式未更新，可从原版入口启动。";
-                    MessageBox.Show(this,status.Text+"\n"+ex.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Information);
+    async Task WaitForExit(Skin skin){
+        if(!await Task.Run(()=>skin.ClientRunning()))return;
+        // Wait before acquiring the deployment mutex. Apply still checks before and during writes.
+        int height=status.Height;
+        using(var cancel=new System.Threading.CancellationTokenSource()){
+            waiting=cancel;
+            try{
+                apply.Text="等待退出…";
+                status.Height=cancelWait.Top-status.Top;
+                status.ForeColor=Color.FromArgb(139,80,0);
+                status.Text="保存草稿并等传输完成，右键托盘图标选「退出」。\r\n内网通退出后将自动继续，无需再点。";
+                cancelWait.Visible=true;
+                var elapsed=Stopwatch.StartNew();
+                while(true){
+                    await Task.Delay(500,cancel.Token);
+                    bool running=await Task.Run(()=>skin.ClientRunning());
+                    cancel.Token.ThrowIfCancellationRequested();
+                    if(elapsed.Elapsed>=TimeSpan.FromMinutes(2))
+                        throw new TimeoutException("等待已超时，尚未更改界面。请确认内网通已完全退出后重试。");
+                    if(!running)return;
                 }
+            }finally{
+                waiting=null;
+                cancelWait.Visible=false;
+                status.Height=height;
             }
+        }
+    }
+    static Task SyncLinks(string dir,bool remove){
+        // WScript.Shell uses COM. Keep shortcut I/O off the UI thread in its own STA.
+        var done=new TaskCompletionSource<bool>();
+        var thread=new System.Threading.Thread(()=>{
+            try{Shortcuts.Sync(dir,remove);done.SetResult(true);}
+            catch(Exception ex){done.SetException(ex);}
+        });
+        thread.SetApartmentState(System.Threading.ApartmentState.STA);
+        thread.IsBackground=true;
+        thread.Start();
+        return done.Task;
+    }
+    async Task Install(){
+        if(busy||!apply.Enabled)return;
+        busy=true;
+        string dir=path.Text;
+        bool success=false,reporting=false,applied=false;
+        try{
+            apply.Text="正在检查…";
+            links.Enabled=path.Enabled=browse.Enabled=apply.Enabled=false;
+            foreach(var c in options)c.Enabled=false;
+            progress.Value=0;progress.Style=ProgressBarStyle.Marquee;progress.Visible=true;
+            status.ForeColor=Color.FromArgb(84,91,98);
+            status.Text="正在检查安装目录和内网通运行状态…";
+            var skin=await Task.Run(()=>new Skin(dir));
+            await WaitForExit(skin);
+            string action=selected==0?"正在恢复":"正在应用";
+            apply.Text=action+"…";
+            status.ForeColor=Color.FromArgb(84,91,98);
+            status.Text="正在核对界面资源，请保持内网通关闭…";
+            reporting=true;
+            var updates=new Progress<int>(n=>{
+                if(!reporting||n>=100)return;
+                progress.Style=ProgressBarStyle.Continuous;
+                progress.Value=n;
+                apply.Text=action+" "+n+"%";
+                status.Text="正在更新界面，请保持内网通关闭…";
+            });
+            await Task.Run(()=>skin.Apply(selected,((IProgress<int>)updates).Report));
+            reporting=false;
+            applied=true;
+            if(selected==0||links.Checked){
+                apply.Text="正在收尾…";
+                progress.Style=ProgressBarStyle.Marquee;
+                status.Text="正在更新桌面和开始菜单快捷方式…";
+                await SyncLinks(dir,selected==0);
+            }
+            success=true;
+            progress.Style=ProgressBarStyle.Continuous;progress.Value=100;
+            apply.Text=selected==0?"已恢复原版":"已应用"+Skin.Titles[selected]+"模式";
+            status.ForeColor=Color.FromArgb(0,105,69);
+            status.Text="已完成。"+(selected!=0&&links.Checked?"请从快捷方式打开内网通。":"现在可以重新打开内网通。");
+        }catch(OperationCanceledException){
+            apply.Text=ActionTitle();
+            status.ForeColor=Color.FromArgb(84,91,98);
+            status.Text="已取消等待，未更改界面。";
         }catch(Exception e){
-            string msg=e is UnauthorizedAccessException?"安装目录不可写，请联系电脑管理员。":e.Message;
-            status.Text="未能完成切换，请按提示处理后重试。";
-            MessageBox.Show(this,msg,Text,MessageBoxButtons.OK,MessageBoxIcon.Information);
+            reporting=false;
+            apply.Text=applied?"重试快捷方式":"重试"+(selected==0?"恢复":"应用");
+            string msg=e is UnauthorizedAccessException&&!applied?"安装目录不可写，请联系电脑管理员。":e.Message;
+            status.ForeColor=Color.FromArgb(168,61,27);
+            status.Text=applied?"界面已切换，快捷方式未完全更新。"+msg:msg;
         }finally{
-            busy=false;progress.Visible=false;
-            links.Enabled=path.Enabled=browse.Enabled=apply.Enabled=true;
+            busy=false;
+            if(!success)progress.Visible=false;
+            links.Enabled=path.Enabled=browse.Enabled=true;
             foreach(var c in options)c.Enabled=true;
+            apply.Enabled=!success;
+            if(closeAfterWait)BeginInvoke(new Action(Close));
         }
     }
     [STAThread]static void Main(){
