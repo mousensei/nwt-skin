@@ -10,8 +10,8 @@ using Microsoft.Win32;
 
 [assembly:System.Reflection.AssemblyTitle("内网通换肤")]
 [assembly:System.Reflection.AssemblyDescription("内网通 3.4.3045 本地界面切换工具")]
-[assembly:System.Reflection.AssemblyVersion("1.0.8.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("1.0.8")]
+[assembly:System.Reflection.AssemblyVersion("1.0.9.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.9")]
 
 namespace NwtStyle {
 internal static class Discover {

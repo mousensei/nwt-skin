@@ -17,7 +17,7 @@ class Checks {
         if(dark && item=="RecvQGroupMsgItem"){
             Must(text.Contains("NwtGroupRecvText.png") && text.Contains("ID_COLOR_WHITE") && text.Contains("RichEdit=\"true\""));
             using(var bitmap=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\NwtGroupRecvText.png")))
-                Must((bitmap.GetPixel(40,18).ToArgb()&0xffffff)==0x71777e);
+                Must((bitmap.GetPixel(40,18).ToArgb()&0xffffff)==0x75767a);
         }else Must(text.Contains(sent?"NwtSendText.png":"NwtRecvText.png")&&text.Contains(dark&&!sent?"ID_COLOR_NWT_RECEIVED":"ID_COLOR_NWT_CHAT_INK"));
         string card=File.ReadAllText(Path.Combine(layout,item.Replace("Msg","File")+".xml"));
         Must(card.Contains(sent?"EditSendMsg.png":"EditRecvMsg.png"));
@@ -28,7 +28,7 @@ class Checks {
     }
     if(dark){
         string colors=File.ReadAllText(Path.Combine(root,@"res\ShiYeLine\value\color.xml"));
-        Must(colors.Contains("ID_COLOR_NWT_RECEIVED" + "\">255,222,222,225<"));
+        Must(colors.Contains("ID_COLOR_NWT_RECEIVED" + "\">255,225,225,229<"));
         Must(colors.Contains("ID_COLOR_NWT_CHAT_INK" + "\">255,8,39,24<"));
         Must(!File.ReadAllText(Path.Combine(layout,"QGroupHeadButton.xml")).Contains("HeadFrame="));
         using(var avatar=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\GroupAvatar76.png"))){
@@ -37,8 +37,8 @@ class Checks {
                 Must(p.G<=Math.Max(p.R,p.B)+2);
             }
         }
-        string[] images={"NwtRecvText","NwtSendText","ChatRightBkg","ChatFullBkg"};
-        int[] rgb={0x3a3c40,0x35d28d,0x2b2c2f,0x2b2c2f};
+        string[] images={"NwtRecvText","NwtSendText","ChatRightBkg","ChatFullBkg","EditRecvMsg"};
+        int[] rgb={0x2f2f30,0x35d28d,0x2b2c2f,0x2b2c2f,0x2f2f30};
         for(int k=0;k<images.Length;k++){
             using(var bitmap=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image",images[k]+".png")))
                 Must((bitmap.GetPixel(bitmap.Width/2,bitmap.Height/2).ToArgb()&0xffffff)==rgb[k]);
