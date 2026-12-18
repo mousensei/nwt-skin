@@ -8,6 +8,7 @@ const legacy=new Map(fs.readFileSync(path.join(__dirname,'legacy.tsv'),'utf8').t
 const paths=new Set(Object.keys(original))
 const extra='ChatFullBkg ChatRightBkg GroupAvatar26 GroupAvatar34 GroupAvatar46 GroupAvatar76 MainRightBkg MenuDialogBkg NwtAddStates NwtContentSurface NwtMainSurface NwtToolButton OptionRightBkg NwtRecvText NwtSendText'
 for(const f of extra.split(' '))paths.add('res\\ShiYeLine\\image\\'+f+'.png')
+const groupBubble='res\\ShiYeLine\\image\\NwtGroupRecvText.png'
 assert.equal(paths.size,531)
 const rows=[],blobs=new Map()
 // Preserve exact UTF-8 bytes, BOM and line endings. Reuse original lines by index.
@@ -18,7 +19,7 @@ function diff(a,b){
  assert(Buffer.from(tokens.map(s=>s[0]=='+'?s.slice(1):lines[Number(s)]).join('')).equals(b))
  return Buffer.from(tokens.join('\0'),'utf8')
 }
-for(const file of [...paths].sort()){
+for(const file of [...paths].sort().concat(groupBubble)){
  assert(/^(?:res|skin)\\ShiYeLine\\(?:[\w.-]+\\)*[\w.-]+\.(xml|png|gif|jpg)$/.test(file))
  const data=roots.map(r=>fs.existsSync(path.join(r,file))?fs.readFileSync(path.join(r,file)):null)
  if(legacy.has(file) && legacy.get(file)[0]!=='upgrade')data[1]=data[2]=data[0]
@@ -32,7 +33,9 @@ for(const file of [...paths].sort()){
  assert.equal(digests[0],original[file]||'-',file)
  const row=[file,...digests]
  for(const i of [1,2]){
-  assert(data[i])
+  if(file===groupBubble && i===1)assert.equal(data[i],null)
+  else assert(data[i])
+  if(file.endsWith('.xml'))assert(!/<SkinImageView\b[^>]*\bImage="GroupAvatar/.test(data[i].toString()),file)
   if(digests[i]===digests[0]){row.push('-');continue}
   const content=file.endsWith('.xml')?diff(data[0],data[i]):data[i]
   if(file.endsWith('.xml')){

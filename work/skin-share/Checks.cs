@@ -14,9 +14,17 @@ class Checks {
     foreach(string item in new[]{"RecvMsgItem","RecvQGroupMsgItem","SendMsgItem"}){
         string text=File.ReadAllText(Path.Combine(layout,item+".xml"));
         bool sent=item.StartsWith("Send");
-        Must(text.Contains(sent?"NwtSendText.png":"NwtRecvText.png")&&text.Contains(dark&&!sent?"ID_COLOR_NWT_RECEIVED":"ID_COLOR_NWT_CHAT_INK"));
+        if(dark && item=="RecvQGroupMsgItem"){
+            Must(text.Contains("NwtGroupRecvText.png") && text.Contains("ID_COLOR_WHITE") && text.Contains("RichEdit=\"true\""));
+            using(var bitmap=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\NwtGroupRecvText.png")))
+                Must((bitmap.GetPixel(40,18).ToArgb()&0xffffff)==0x71777e);
+        }else Must(text.Contains(sent?"NwtSendText.png":"NwtRecvText.png")&&text.Contains(dark&&!sent?"ID_COLOR_NWT_RECEIVED":"ID_COLOR_NWT_CHAT_INK"));
         string card=File.ReadAllText(Path.Combine(layout,item.Replace("Msg","File")+".xml"));
         Must(card.Contains(sent?"EditSendMsg.png":"EditRecvMsg.png"));
+    }
+    foreach(string view in new[]{"QGroupHeadButton","QGroupItem","QGroupItem2","QGroupChatListItem","QGroupMessageItem","SearchResultQGroupItem"}){
+        string xml=File.ReadAllText(Path.Combine(layout,view+".xml"));
+        Must(xml.Contains("<QGroupHeadView ") && !xml.Contains("GroupAvatar"));
     }
     if(dark){
         string colors=File.ReadAllText(Path.Combine(root,@"res\ShiYeLine\value\color.xml"));
@@ -101,6 +109,7 @@ class Checks {
     foreach(int m in new[]{2,2,1,0,1,2,0}){
         
         s.Apply(m,i=>{});
+        Must(File.Exists(Path.Combine(root,@"res\ShiYeLine\image\NwtGroupRecvText.png"))==(m==2));
         if(m!=0)CheckReadability(root,m==2);
         else Must(originalConfig.SequenceEqual(File.ReadAllBytes(configPath)));
         Must(s.Current()==m);Must(File.ReadAllBytes(logo).SequenceEqual(origLogo));Must(bytes.SequenceEqual(File.ReadAllBytes(backup)));

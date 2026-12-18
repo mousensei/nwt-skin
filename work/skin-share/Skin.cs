@@ -52,7 +52,7 @@ internal sealed class Skin {
         using(var s=Assembly.GetExecutingAssembly().GetManifestResourceStream("themes"))
         using(var z=new ZipArchive(s,ZipArchiveMode.Read)){
             rows=Utf8.GetString(Unpack(z.GetEntry("resources.tsv"))).Split('\n').Select(l=>l.Split('\t')).ToArray();
-            if(rows.Length!=531)throw new InvalidDataException("皮肤清单不完整。");
+            if(rows.Length!=532)throw new InvalidDataException("皮肤清单不完整。");
             foreach(var e in z.Entries) if(e.Name!="resources.tsv"){
                 var data=Unpack(e);
                 if(Digest(data)!=e.Name)throw new InvalidDataException("皮肤校验失败，请重新获取工具。");
