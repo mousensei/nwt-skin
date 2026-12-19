@@ -10,7 +10,7 @@ if(Test-Path -LiteralPath $blob){Remove-Item -LiteralPath $blob}
 [IO.Compression.ZipFile]::CreateFromDirectory("$dir\assets",$blob)
 $args16=@('/nologo','/optimize+','/platform:anycpu','/r:System.IO.Compression.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll',"/resource:$blob,themes",'/r:Microsoft.CSharp.dll')
 if($Test){
-  & $compiler /target:exe @args16 "/out:$dir\Checks.exe" "$dir\Skin.cs" "$dir\Shortcuts.cs" "$dir\Checks.cs"
+  & $compiler /target:exe /define:SKIN_TEST @args16 "/out:$dir\Checks.exe" "$dir\Skin.cs" "$dir\Shortcuts.cs" "$dir\Checks.cs"
 }else{
   & $compiler /target:winexe @args16 "/win32icon:$dir\app.ico" "/win32manifest:$dir\app.manifest" "/out:$publish\内网通换肤.exe" "$dir\Skin.cs" "$dir\Shortcuts.cs" "$dir\Window.cs"
 }

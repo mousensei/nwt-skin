@@ -60,8 +60,8 @@ internal sealed class Skin {
             }
         }
     }
-    string Safe(string rel){
-        string d=root;
+    string Safe(string rel){return SafeAt(root,rel);}
+    static string SafeAt(string d,string rel){
         foreach(var name in rel.Split('\\')){
             if(name=="."||name==".."||name.IndexOfAny(Path.GetInvalidFileNameChars())>=0)throw new InvalidDataException();
             if((File.GetAttributes(d)&FileAttributes.ReparsePoint)!=0)throw new IOException("不支持链接目录。");
@@ -155,9 +155,67 @@ internal sealed class Skin {
         }
         return Utf8.GetBytes(result.ToString());
     }
-    sealed class Change {public string Key;public byte[] Before,After;}
+    // Nwt reads this machine-wide preference after loading the message layout.
+    // Keep the original file bytes (including its BOM and any non-XML data).
+    const string Black="<CharColor>255,0,0,0</CharColor>";
+    const string White="<CharColor>255,255,255,255</CharColor>";
+    const string Marker="NwtUI-CharColor-3045.txt";
+    const string Options=@"Nwt\cache\cfg\Option.xml";
+    internal string ColorNotice {get; private set;}
+    string OptionsFolder(){
+#if SKIN_TEST
+        return Path.Combine(root,"MockPublic");
+#else
+        string install=Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Nwt","InstallPath",null) as string;
+        if(!String.Equals(root.TrimEnd('\\'),Locate(install),StringComparison.OrdinalIgnoreCase))return null;
+        var folder=Environment.GetEnvironmentVariable("PUBLIC");
+        if(String.IsNullOrEmpty(folder)||!Path.IsPathRooted(folder)||folder.StartsWith(@"\\"))return null;
+        return Path.GetFullPath(folder);
+#endif
+    }
+    void PlanColor(int mode,List<Change> changes){
+        ColorNotice=null;
+        var mark=Read(Safe(Marker));
+        var original=Utf8.GetBytes(Black);
+        if(mark!=null&&!mark.SequenceEqual(original))throw new IOException("字色备份不匹配，已保留原文件。");
+        if(mode!=2 && mark==null)return;
+        var folder=OptionsFolder();
+        if(folder==null||!File.Exists(Path.Combine(folder,Options))){
+            if(mode==2)ColorNotice="未找到对应的字色设置。如出现黑字，请在聊天窗口将字体颜色设为白色。";
+            else ColorNotice="未找到对应的字色设置，已保留字色备份。";
+            return;
+        }
+        var path=SafeAt(folder,Options);
+        var bytes=Read(path);
+        if(bytes==null)throw new IOException("字色设置发生变化，请重试。");
+        var raw=Encoding.GetEncoding(28591);
+        string text=raw.GetString(bytes);
+        var change=new Change{Key=Options,Folder=folder,Before=bytes};
+        int index=text.IndexOf("<CharColor>",StringComparison.Ordinal);
+        if(index<0||index!=text.LastIndexOf("<CharColor>",StringComparison.Ordinal)){
+            ColorNotice="未识别统一字色设置，已保留原配置。";
+            return;
+        }
+        if(mode==2){
+            if(text.Contains(White))return;
+            if(!text.Contains(Black)){
+                ColorNotice="已保留自定义字色。如果文字偏暗，可在聊天窗口改成白色。";
+                return;
+            }
+            if(mark==null)changes.Add(new Change{Key=Marker,After=original});
+            change.After=raw.GetBytes(text.Replace(Black,White));
+            changes.Add(change);
+        }else{
+            if(text.Contains(White)){
+                change.After=raw.GetBytes(text.Replace(White,Black));
+                changes.Add(change);
+            }
+            changes.Add(new Change{Key=Marker,Before=mark});
+        }
+    }
+    sealed class Change {public string Key,Folder;public byte[] Before,After;}
     void Write(Change change,bool revert){
-        string path=Safe(change.Key);
+        string path=SafeAt(change.Folder??root,change.Key);
         byte[] expected=revert?change.After:change.Before;
         byte[] target=revert?change.Before:change.After;
         Verify(path,Read(path),Digest(expected));
@@ -179,7 +237,9 @@ internal sealed class Skin {
                 if(!held)throw new IOException("另一个换肤任务正在运行。");
                 Closed();
                 int state=Current();
-                if(state==mode)return;
+                var colors=new List<Change>();
+                PlanColor(mode,colors);
+                if(state==mode && colors.Count==0)return;
                 var parent=Directory.GetParent(root);
                 if(parent!=null && File.Exists(Path.Combine(parent.FullName,@"wechat4_tools\release.json")))
                     throw new IOException("这是维护版目录，请用原有深浅色切换工具。");
@@ -208,11 +268,12 @@ internal sealed class Skin {
                         changes.Add(new Change{Key=r[0],Before=before,After=after});
                     }
                 }
+                changes.AddRange(colors);
                 var done=new Stack<Change>();
                 try{
                     Closed();
                     foreach(var item in changes){
-                        if(done.Count%50==0)Closed();
+                        if(done.Count%50==0||item.Folder!=null)Closed();
                         Write(item,false); done.Push(item);
                         if(done.Count%10==0)progress(done.Count*95/changes.Count);
                     }

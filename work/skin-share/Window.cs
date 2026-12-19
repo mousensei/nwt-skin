@@ -10,8 +10,8 @@ using Microsoft.Win32;
 
 [assembly:System.Reflection.AssemblyTitle("内网通换肤")]
 [assembly:System.Reflection.AssemblyDescription("内网通 3.4.3045 本地界面切换工具")]
-[assembly:System.Reflection.AssemblyVersion("1.0.9.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("1.0.9")]
+[assembly:System.Reflection.AssemblyVersion("1.0.11.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.11")]
 
 namespace NwtStyle {
 internal static class Discover {
@@ -99,8 +99,8 @@ internal sealed class Choice : Button {
                 box(i==0?"0eb779":dark?"818388":"bdbec0",21,y,11,11,3);
                 box(dark?"9e9fa3":"a4a6aa",36,y+3,21,4,2);
             }
-            box(dark?"3a3c40":"ffffff",71,23,47,12,4);
-            box(dark?"35d28d":"97ed71",98,41,46,12,4);
+            box(dark?"2f2f30":"ffffff",71,23,47,12,4);
+            box(dark?"2f2f30":"97ed71",98,41,46,12,4);
             box(dark?"43454a":"ffffff",71,64,73,19,4);
             if(dark)box("2b2c2f",72,65,71,17,3);
             box("09ad70",124,73,16,6,2);
@@ -173,7 +173,7 @@ internal sealed class Window : Form {
         };
         Place(links,30,329,516,25);
         Place(restoring,30,329,516,25);
-        LabelAt("快捷方式使用内网通原版图标，直接启动原版程序。",32,354,516,23,12);
+        LabelAt("深色模式将默认黑字改为白字，切回浅色或原版时还原。自定义字色保留。",32,354,516,23,12);
         status.ForeColor=Color.FromArgb(84,91,98);status.Font=Face(13);
         status.TextAlign=ContentAlignment.MiddleLeft;status.AutoEllipsis=true;Place(status,30,400,354,74);
         cancelWait.LinkColor=Color.FromArgb(0,105,69);
@@ -295,7 +295,7 @@ internal sealed class Window : Form {
             progress.Style=ProgressBarStyle.Continuous;progress.Value=100;
             apply.Text=selected==0?"已恢复原版":"已应用"+Skin.Titles[selected]+"模式";
             status.ForeColor=Color.FromArgb(0,105,69);
-            status.Text="已完成。"+(selected!=0&&links.Checked?"请从快捷方式打开内网通。":"现在可以重新打开内网通。");
+            status.Text=skin.ColorNotice??("已完成。"+(selected!=0&&links.Checked?"请从快捷方式打开内网通。":"现在可以重新打开内网通。"));
         }catch(OperationCanceledException){
             apply.Text=ActionTitle();
             status.ForeColor=Color.FromArgb(84,91,98);

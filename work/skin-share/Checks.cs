@@ -15,9 +15,9 @@ class Checks {
         string text=File.ReadAllText(Path.Combine(layout,item+".xml"));
         bool sent=item.StartsWith("Send");
         if(dark && item=="RecvQGroupMsgItem"){
-            Must(text.Contains("NwtGroupRecvText.png") && text.Contains("ID_COLOR_WHITE") && text.Contains("RichEdit=\"true\""));
+            Must(text.Contains("NwtGroupRecvText.png") && text.Contains("ID_COLOR_NWT_RECEIVED") && text.Contains("RichEdit=\"true\""));
             using(var bitmap=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\NwtGroupRecvText.png")))
-                Must((bitmap.GetPixel(40,18).ToArgb()&0xffffff)==0x75767a);
+                Must((bitmap.GetPixel(40,18).ToArgb()&0xffffff)==0x2f2f30);
         }else Must(text.Contains(sent?"NwtSendText.png":"NwtRecvText.png")&&text.Contains(dark&&!sent?"ID_COLOR_NWT_RECEIVED":"ID_COLOR_NWT_CHAT_INK"));
         string card=File.ReadAllText(Path.Combine(layout,item.Replace("Msg","File")+".xml"));
         Must(card.Contains(sent?"EditSendMsg.png":"EditRecvMsg.png"));
@@ -28,8 +28,8 @@ class Checks {
     }
     if(dark){
         string colors=File.ReadAllText(Path.Combine(root,@"res\ShiYeLine\value\color.xml"));
-        Must(colors.Contains("ID_COLOR_NWT_RECEIVED" + "\">255,225,225,229<"));
-        Must(colors.Contains("ID_COLOR_NWT_CHAT_INK" + "\">255,8,39,24<"));
+        Must(colors.Contains("ID_COLOR_NWT_RECEIVED" + "\">255,255,255,255<"));
+        Must(colors.Contains("ID_COLOR_NWT_CHAT_INK" + "\">255,255,255,255<"));
         Must(!File.ReadAllText(Path.Combine(layout,"QGroupHeadButton.xml")).Contains("HeadFrame="));
         using(var avatar=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\GroupAvatar76.png"))){
             for(int y=0;y<avatar.Height;y++)for(int x=0;x<avatar.Width;x++){
@@ -38,7 +38,7 @@ class Checks {
             }
         }
         string[] images={"NwtRecvText","NwtSendText","ChatRightBkg","ChatFullBkg","EditRecvMsg"};
-        int[] rgb={0x2f2f30,0x35d28d,0x2b2c2f,0x2b2c2f,0x2f2f30};
+        int[] rgb={0x2f2f30,0x2f2f30,0x2b2c2f,0x2b2c2f,0x2f2f30};
         for(int k=0;k<images.Length;k++){
             using(var bitmap=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image",images[k]+".png")))
                 Must((bitmap.GetPixel(bitmap.Width/2,bitmap.Height/2).ToArgb()&0xffffff)==rgb[k]);
@@ -106,9 +106,19 @@ class Checks {
     File.WriteAllBytes(backup,bytes);
     string logo=Path.Combine(root,@"res\ShiYeLine\image\LogoBkg.png");
     var origLogo=File.ReadAllBytes(logo);
+    string opt=Path.Combine(root,@"MockPublic\Nwt\cache\cfg\Option.xml");
+    string marker=Path.Combine(root,"NwtUI-CharColor-3045.txt");
+    Directory.CreateDirectory(Path.GetDirectoryName(opt));
+    var black=Encoding.UTF8.GetBytes("\uFEFF<UserOption>\r\n<CharColor>255,0,0,0</CharColor>\r\n<Other>示例</Other></UserOption>");
+    var white=Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(black).Replace("255,0,0,0","255,255,255,255"));
+    File.WriteAllBytes(opt,black);
+    Fails(()=>s.Apply(2,i=>{if(i==100)throw new Exception("test color rollback");}));
+    Must(s.Current()==0 && black.SequenceEqual(File.ReadAllBytes(opt))&&!File.Exists(marker));
     foreach(int m in new[]{2,2,1,0,1,2,0}){
         
         s.Apply(m,i=>{});
+        Must((m==2?white:black).SequenceEqual(File.ReadAllBytes(opt)));
+        Must(File.Exists(marker)==(m==2));
         Must(File.Exists(Path.Combine(root,@"res\ShiYeLine\image\NwtGroupRecvText.png"))==(m==2));
         if(m!=0)CheckReadability(root,m==2);
         else Must(originalConfig.SequenceEqual(File.ReadAllBytes(configPath)));
@@ -126,10 +136,18 @@ class Checks {
     Must(s.Current()==3);
     s.Apply(2,i=>{});
     CheckReadability(root,true);
+    File.WriteAllBytes(opt,black);
+    s.Apply(2,i=>{});
+    Must(File.ReadAllBytes(opt).SequenceEqual(white));
+    var custom=Encoding.UTF8.GetBytes("<UserOption><CharColor>255,80,160,190</CharColor></UserOption>");
+    File.WriteAllBytes(opt,custom);
+    s.Apply(2,i=>{});
+    Must(File.ReadAllBytes(opt).SequenceEqual(custom));
     Must(Directory.GetFiles(root,"NwtUI-original-3045.zip.*.bak").Any(f=>File.ReadAllBytes(f).SequenceEqual(oldBackup)));
     s.Apply(0,i=>{});
     Must(s.Current()==0 && originalConfig.SequenceEqual(File.ReadAllBytes(configPath)));
-    Console.WriteLine("Legacy config backup extension and restore OK");
+    Must(File.ReadAllBytes(opt).SequenceEqual(custom)&&!File.Exists(marker));
+    Console.WriteLine("Color sync, custom color, rollback, legacy config and restore OK");
     if(args.Length>1){
         string previous=Path.GetFullPath(args[1]);
         Must(File.Exists(Path.Combine(previous,"fixture.test")));
