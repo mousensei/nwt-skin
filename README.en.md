@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="nwt-skin (NWT Theme Tool)" src="./assets/header.svg" width="300" />
+<img alt="nwt-skin (NWT Theme Tool)" src="./assets/nwt-logo.svg" width="296" />
 
 **Dark & Light Theme Skinning Utility for Windows NWT (内网通) 3.4.3045 — Auto-Backup & One-Click Restore**
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img alt="内网通换肤工具 (nwt-skin)" src="./assets/header.svg" width="300" />
+<img alt="内网通换肤工具 (nwt-skin)" src="./assets/nwt-logo.svg" width="296" />
 
 **为 Windows 版内网通 3.4.3045 打造现代深色 / 浅色主题 —— 自动备份、随时无损恢复原版**
 
