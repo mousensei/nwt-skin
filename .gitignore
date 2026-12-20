@@ -3,6 +3,9 @@
 !/.gitattributes
 !/README.md
 !/README.en.md
+!/assets/
+/assets/*
+!/assets/header.svg
 !/work/
 /work/*
 !/work/skin-share/
