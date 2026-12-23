@@ -26,6 +26,15 @@ class Checks {
         string xml=File.ReadAllText(Path.Combine(layout,view+".xml"));
         Must(xml.Contains("<QGroupHeadView ") && !xml.Contains("GroupAvatar"));
     }
+    using(var group=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\QGroup.png"))){
+        if(!dark){
+            Must(group.GetPixel(0,24).A==255 && group.GetPixel(47,24).A==255);
+            Must(group.GetPixel(24,0).A==255 && group.GetPixel(24,47).A==255);
+        }
+        Must(group.Width==48 && group.Height==48);
+        Must((group.GetPixel(24,24).ToArgb() & 0xffffff)==(dark ? 0x234B3F : 0x2A9B75));
+        Must(group.GetPixel(24,24).A==255 && group.GetPixel(0,0).A==0);
+    }
     if(dark){
         string colors=File.ReadAllText(Path.Combine(root,@"res\ShiYeLine\value\color.xml"));
         Must(colors.Contains("ID_COLOR_NWT_RECEIVED" + "\">255,255,255,255<"));
