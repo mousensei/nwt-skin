@@ -10,8 +10,8 @@ using Microsoft.Win32;
 
 [assembly:System.Reflection.AssemblyTitle("内网通换肤")]
 [assembly:System.Reflection.AssemblyDescription("内网通 3.4.3045 本地界面切换工具")]
-[assembly:System.Reflection.AssemblyVersion("1.0.14.0")]
-[assembly:System.Reflection.AssemblyInformationalVersion("1.0.14")]
+[assembly:System.Reflection.AssemblyVersion("1.0.15.0")]
+[assembly:System.Reflection.AssemblyInformationalVersion("1.0.15")]
 
 namespace NwtStyle {
 internal static class Discover {
@@ -151,7 +151,7 @@ internal sealed class Window : Form {
         b.FlatAppearance.BorderSize=0;b.Cursor=Cursors.Hand;b.Font=Face(14,true);
     }
     internal Window(){
-        Text="内网通换肤 1.0.14";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        Text="内网通换肤 1.0.15";Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         StartPosition=FormStartPosition.CenterScreen;
         AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;
         ClientSize=new Size(580,499);BackColor=Color.White;Font=Face(14);

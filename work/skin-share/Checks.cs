@@ -65,6 +65,27 @@ class Checks {
     }
     string popup=File.ReadAllText(Path.Combine(layout,"ShareDownloadDialog.xml"));
     Must(popup.Contains("CLOSE,Close2.png")&&popup.Contains("BatchSendBkg.png"));
+    var layers=new System.Xml.XmlDocument();
+    layers.LoadXml(popup);
+    var bg=layers.SelectNodes("/SkinDialog/SkinLayout");
+    Must(bg.Count==(dark?1:2));
+    if(!dark){
+        Must(bg[0].Attributes["BkgColor"].Value=="ID_COLOR_WC_SURFACE");
+        foreach(string edge in new[]{"Left","Top","Right","Bottom"})
+            Must(bg[0].Attributes["AlignParent"+edge].Value=="0");
+        Must(bg[1].Attributes["BkgImage"].Value=="BatchSendBkg.png");
+        using(var folder=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\FolderIcon42.png"))){
+            Must(folder.Width==42 && folder.Height==42 && folder.GetPixel(0,0).A==0);
+            Must(folder.GetPixel(10,8).A==255 && folder.GetPixel(10,8).G<150);
+            Must(folder.GetPixel(28,8).A==0 && folder.GetPixel(28,12).A==255);
+            Must(folder.GetPixel(22,13).G>220 && folder.GetPixel(22,18).G<190);
+        }
+        using(var open=new System.Drawing.Bitmap(Path.Combine(root,@"res\ShiYeLine\image\OpenFolder.png"))){
+            Must(open.Width==16 && open.Height==16 && open.GetPixel(8,9).A==0);
+            Must(open.GetPixel(1,8).A==255 && open.GetPixel(1,8).G<80);
+            Must(open.GetPixel(4,2).A==255 && open.GetPixel(12,2).A==0);
+        }
+    }
     Must(popup.Contains("ShareDownloadListView Id=\"101\"")&&popup.Contains("SkinHyperlink Id=\"100\""));
     Must(File.ReadAllText(Path.Combine(layout,"ShareDownloadItem.xml")).Contains("ID_COLOR_NWT_DOWNLOAD_STATUS"));
  }
@@ -163,6 +184,9 @@ class Checks {
         Must(new FileInfo(Path.Combine(previous,"ShiYeLine.exe")).Length==0);
         var old=new Skin(previous);
         Must(old.Current()==(args.Length>2?int.Parse(args[2]):3));
+        old.Apply(1,i=>{});
+        Must(old.Current()==1);
+        CheckReadability(previous,false);
         old.Apply(2,i=>{});
         Must(old.Current()==2);
         CheckReadability(previous,true);

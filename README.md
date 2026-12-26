@@ -4,12 +4,12 @@
 
 **为 Windows 版内网通 3.4.3045 打造现代深色 / 浅色主题 —— 自动备份、随时无损恢复原版**
 
-[![Version](https://img.shields.io/badge/version-v1.0.14-111827?style=flat-square)](https://github.com/mousensei/nwt-skin/releases/tag/v1.0.14)
+[![Version](https://img.shields.io/badge/version-v1.0.15-111827?style=flat-square)](https://github.com/mousensei/nwt-skin/releases/tag/v1.0.15)
 [![Target](https://img.shields.io/badge/target-内网通%203.4.3045-EA580C?style=flat-square)](#首次换肤步骤)
 [![Platform](https://img.shields.io/badge/platform-Windows%2064--bit-2563EB?style=flat-square)](#开发与测试)
 [![Backup](https://img.shields.io/badge/safety-自动备份%20%C2%B7%20一键恢复-059669?style=flat-square)](#备份与恢复机制)
 
-**[⬇️ 下载 v1.0.14 换肤包 (ZIP)](https://github.com/mousensei/nwt-skin/releases/download/v1.0.14/nwt-skin-v1.0.14.zip)** · **[📋 版本说明与校验值](https://github.com/mousensei/nwt-skin/releases/tag/v1.0.14)** · **[📦 全部版本](https://github.com/mousensei/nwt-skin/releases)** · **[English README](./README.en.md)**
+**[⬇️ 下载 v1.0.15 换肤包 (ZIP)](https://github.com/mousensei/nwt-skin/releases/download/v1.0.15/nwt-skin-v1.0.15.zip)** · **[📋 版本说明与校验值](https://github.com/mousensei/nwt-skin/releases/tag/v1.0.15)** · **[📦 全部版本](https://github.com/mousensei/nwt-skin/releases)** · **[English README](./README.en.md)**
 
 </div>
 
@@ -28,11 +28,11 @@
 
 ---
 
-## v1.0.14 更新
+## v1.0.15 更新
 
-- 浅色模式下，默认群头像改用青绿色背景，让白色「群」字更清晰。
-- 去掉多余的透明留白，使默认群头像与联系人头像大小一致，圆角也更接近。
-- 已设置的群照片继续正常显示。深色主题和原版恢复功能保持不变。
+- 浅色模式的下载面板增加浅色底层，遮住圆角处露出的灰色方块。
+- 加深文件夹顶部的标签，用浅色分隔前后两层。右侧「打开文件夹」图标的线条更粗，按钮位置和点击范围不变。
+- 支持从 v1.0.14 直接升级。深色模式和原版资源保持不变。
 
 ---
 
@@ -41,7 +41,7 @@
 ### 首次换肤步骤
 
 1. **退出内网通**：保存聊天草稿、等待文件传输完成，然后从**系统托盘**彻底退出内网通。
-2. **启动换肤工具**：解压 `nwt-skin-v1.0.14.zip`，双击运行 `内网通换肤.exe`。
+2. **启动换肤工具**：解压 `nwt-skin-v1.0.15.zip`，双击运行 `内网通换肤.exe`。
 3. **确认安装目录**：若路径为空或不正确，点击「选择目录」并选中安装目录下的 `ShiYeLine.exe`。
 4. **应用主题**：按需勾选「在桌面和开始菜单创建快捷方式」，点击 **「应用深色模式」** 或 **「应用浅色模式」**。
 5. **重新启动**：等待右下角提示「已应用深色模式 / 浅色模式」后，重新打开内网通即可。
@@ -49,8 +49,8 @@
 ### 从旧版升级
 
 - 保留安装目录中的 `NwtUI-original-3045.zip`，保存草稿并从系统托盘退出内网通。
-- 打开 v1.0.14 工具，**重新应用一次当前主题**后再启动内网通即可。如需补齐旧版备份，工具会将原备份另存为带随机后缀的 `.bak` 文件。
-- 如需降级，请先用 v1.0.14 恢复原版，再用旧版换肤。旧版工具无法识别新版浅色头像。
+- 打开 v1.0.15 工具，**重新应用一次当前主题**后再启动内网通即可。如需补齐旧版备份，工具会将原备份另存为带随机后缀的 `.bak` 文件。
+- 如需降级，请先用 v1.0.15 恢复原版，再用旧版换肤。旧版工具无法识别新版浅色下载面板和文件夹图标。
 
 ---
 
@@ -71,7 +71,7 @@
 | 提示「找不到原版备份」 | 请先用上次换肤所用工具恢复原版，再重新应用本工具 |
 | 试用版升级后快捷方式仍是绿色图标 | 勾选「在桌面和开始菜单创建快捷方式」并重新应用一次主题即可刷新图标 |
 
-> **v1.0.14 已知限制**：带自定义字色的消息可能保留发送者格式；圆角效果受客户端窗口裁剪影响，菜单尺寸沿用原版；菜单资源已通过静态检查，系统托盘与会话列表右键菜单仍待实机复测。
+> **v1.0.15 已知限制**：带自定义字色的消息可能保留发送者格式；圆角效果受客户端窗口裁剪影响，菜单尺寸沿用原版；菜单资源已通过静态检查，系统托盘与会话列表右键菜单仍待实机复测。
 
 ---
 
@@ -107,4 +107,4 @@
 .\work\skin-share\Checks.exe 'C:\NwtTest\Nwt'
 ```
 
-[Checks.cs](./work/skin-share/Checks.cs) 覆盖快捷方式、资源校验、失败回退、主题切换、群头像与群消息气泡、字色同步与还原、圆角参数及原版恢复（全部通过输出 `PASS`）。如需测试从早期试用版升级，可将试用版副本路径作为第二个参数传入。
+[Checks.cs](./work/skin-share/Checks.cs) 覆盖快捷方式、资源校验、失败回退、主题切换、群头像与群消息气泡、字色同步与还原、下载面板图层、文件夹图标、圆角参数及原版恢复（全部通过输出 `PASS`）。如需测试从早期试用版升级，可将试用版副本路径作为第二个参数传入。
